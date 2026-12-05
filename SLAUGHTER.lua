@@ -1,11 +1,14 @@
-local OrionLib = loadstring(game:HttpGet("https://raw.githubusercontent.com/Qanuir/orion-ui/refs/heads/main/source.lua"))()
+local Rayfield = loadstring(game:HttpGet("https://sirius.menu/gen2"))()
 
-local Window = OrionLib:MakeWindow({
-    Name = "SLAUGHTER 1.3.1",
-    HidePremium = false,
-    SaveConfig = false,
-    ConfigFolder = "SlaughterConfig",
-    Size = UDim2.fromOffset(600, 500)
+local Window = Rayfield:CreateWindow({
+    name = "SLAUGHTER",
+    subtitle = "RELIZE: 2.0",
+    sidebarLayout = true,
+    configuration = {
+        autoSave = false,
+        autoLoad = false,
+        fileName = "SlaughterConfig"
+    }
 })
 
 local Players = game:GetService("Players")
@@ -50,15 +53,15 @@ local Settings = {
     NightIntensity = -0.2,
     NightSaturation = -0.3,
     NightTint = Color3.fromRGB(100, 120, 180),
-    CurrentWeather = "None",
-    CurrentTime = "None",
     FogEnd = 1000,
     FogColor = Color3.fromRGB(192, 192, 192),
+    NewYearModeEnabled = false,
+    MagicBulletEnabled = false,
 }
 
 local OriginalHitboxes = {}
 
--- Визуальные эффекты
+-- Визуальные эффекты (Ночной режим)
 local nightModeCC = Instance.new("ColorCorrectionEffect")
 nightModeCC.Name = "SlaughterNightMode"
 nightModeCC.Brightness = Settings.NightIntensity
@@ -68,207 +71,102 @@ nightModeCC.TintColor = Settings.NightTint
 nightModeCC.Enabled = false
 nightModeCC.Parent = Lighting
 
-local weatherFolder = Instance.new("Folder", Workspace)
-weatherFolder.Name = "SlaughterWeather"
+-- ==================== NEW YEAR MODE (SNOW) ====================
+local nySnowPart = nil
+local nyCC = nil
 
-local sky = Instance.new("Sky", Lighting)
-sky.Name = "SlaughterSky"
-
-local sunRays = Instance.new("SunRaysEffect", Lighting)
-sunRays.Name = "SlaughterSunRays"
-sunRays.Intensity = 0.1
-sunRays.Spread = 0.5
-
-local rainSound = Instance.new("Sound")
-rainSound.SoundId = "rbxassetid://9112966288"
-rainSound.Looped = true
-rainSound.Volume = 0.5
-rainSound.Parent = SoundService
-
-local OriginalLighting = {
-    ClockTime = Lighting.ClockTime,
-    Brightness = Lighting.Brightness,
-    FogEnd = Lighting.FogEnd,
-    FogStart = Lighting.FogStart,
-    FogColor = Lighting.FogColor,
-    Ambient = Lighting.Ambient,
-    OutdoorAmbient = Lighting.OutdoorAmbient
-}
-
--- [TIME CHANGER]
-local function setTimeOfDay(timeName)
-    Settings.CurrentTime = timeName
-    if timeName == "None" then
-        Lighting.ClockTime = OriginalLighting.ClockTime
-        sunRays.Enabled = false
-        sky.SkyboxBk = ""
-        sky.SkyboxDn = ""
-        sky.SkyboxFt = ""
-        sky.SkyboxLf = ""
-        sky.SkyboxRt = ""
-        sky.SkyboxUp = ""
-        sky.SunAngularSize = 21
-        sky.MoonAngularSize = 11
-        Lighting.GlobalShadows = true
-        Lighting.ShadowSoftness = 0.3
-        Lighting.EnvironmentDiffuseScale = 0
-        Lighting.EnvironmentSpecularScale = 0
-        return
-    end
-
-    sunRays.Enabled = true
-    Lighting.GlobalShadows = true
-
-    if timeName == "Morning" then
-        Lighting.ClockTime = 6
-        sunRays.Intensity = 0.1
-        sunRays.Spread = 0.5
-        Lighting.Brightness = 1.5
-        Lighting.EnvironmentDiffuseScale = 0.1
-        Lighting.EnvironmentSpecularScale = 0.1
-        sky.SkyboxBk = "rbxassetid://1018282809"
-        sky.SkyboxDn = "rbxassetid://1018282809"
-        sky.SkyboxFt = "rbxassetid://1018282809"
-        sky.SkyboxLf = "rbxassetid://1018282809"
-        sky.SkyboxRt = "rbxassetid://1018282809"
-        sky.SkyboxUp = "rbxassetid://1018282809"
-    elseif timeName == "Day" then
-        Lighting.ClockTime = 14
-        sunRays.Intensity = 0.05
-        sunRays.Spread = 0.8
-        Lighting.Brightness = 3
-        Lighting.EnvironmentDiffuseScale = 0.2
-        Lighting.EnvironmentSpecularScale = 0.2
-        sky.SkyboxBk = "rbxassetid://1018282809"
-        sky.SkyboxDn = "rbxassetid://1018282809"
-        sky.SkyboxFt = "rbxassetid://1018282809"
-        sky.SkyboxLf = "rbxassetid://1018282809"
-        sky.SkyboxRt = "rbxassetid://1018282809"
-        sky.SkyboxUp = "rbxassetid://1018282809"
-    elseif timeName == "Evening" then
-        Lighting.ClockTime = 18
-        sunRays.Intensity = 0.2
-        sunRays.Spread = 1.0
-        Lighting.Brightness = 1.0
-        Lighting.EnvironmentDiffuseScale = 0.1
-        Lighting.EnvironmentSpecularScale = 0.1
-        sky.SkyboxBk = "rbxassetid://1018282809"
-        sky.SkyboxDn = "rbxassetid://1018282809"
-        sky.SkyboxFt = "rbxassetid://1018282809"
-        sky.SkyboxLf = "rbxassetid://1018282809"
-        sky.SkyboxRt = "rbxassetid://1018282809"
-        sky.SkyboxUp = "rbxassetid://1018282809"
-    elseif timeName == "Night" then
-        Lighting.ClockTime = 0
-        sunRays.Enabled = false
-        Lighting.Brightness = 0.2
-        Lighting.EnvironmentDiffuseScale = 0
-        Lighting.EnvironmentSpecularScale = 0
-        sky.SkyboxBk = "rbxassetid://1018282809"
-        sky.SkyboxDn = "rbxassetid://1018282809"
-        sky.SkyboxFt = "rbxassetid://1018282809"
-        sky.SkyboxLf = "rbxassetid://1018282809"
-        sky.SkyboxRt = "rbxassetid://1018282809"
-        sky.SkyboxUp = "rbxassetid://1018282809"
-    end
-end
-
--- [WEATHER CHANGER]
-local function clearWeather()
-    for _, v in ipairs(weatherFolder:GetChildren()) do
-        v:Destroy()
-    end
-    rainSound:Stop()
-end
-
-local function setWeather(weatherName)
-    Settings.CurrentWeather = weatherName
-    clearWeather()
-    if weatherName == "None" then return end
-
-    local emitterPart = Instance.new("Part")
-    emitterPart.Size = Vector3.new(10, 10, 10)
-    emitterPart.Transparency = 1
-    emitterPart.Anchored = true
-    emitterPart.CanCollide = false
-    emitterPart.Parent = weatherFolder
-
-    if weatherName == "Rain" then
-        Lighting.FogEnd = 500
-        Lighting.FogColor = Color3.fromRGB(150, 150, 150)
-        rainSound:Play()
-
-        local rainEmitter = Instance.new("ParticleEmitter")
-        rainEmitter.Texture = "rbxassetid://241876428"
-        rainEmitter.Rate = 3000
-        rainEmitter.Lifetime = NumberRange.new(0.5, 1)
-        rainEmitter.Speed = NumberRange.new(100, 150)
-        rainEmitter.Acceleration = Vector3.new(0, -100, 0)
-        rainEmitter.Size = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.1),
-            NumberSequenceKeypoint.new(1, 0.1)
-        })
-        rainEmitter.Rotation = NumberRange.new(0, 360)
-        rainEmitter.Color = ColorSequence.new(Color3.fromRGB(200, 200, 255))
-        rainEmitter.Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.3),
-            NumberSequenceKeypoint.new(1, 0.8)
-        })
-        rainEmitter.Parent = emitterPart
-    elseif weatherName == "Snow" then
-        Lighting.FogEnd = 800
-        Lighting.FogColor = Color3.fromRGB(200, 200, 200)
-
-        local snowEmitter = Instance.new("ParticleEmitter")
-        snowEmitter.Texture = "rbxassetid://241876428"
-        snowEmitter.Rate = 2000
-        snowEmitter.Lifetime = NumberRange.new(3, 5)
-        snowEmitter.Speed = NumberRange.new(5, 10)
-        snowEmitter.Acceleration = Vector3.new(0, -5, 0)
-        snowEmitter.Size = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.3),
-            NumberSequenceKeypoint.new(1, 0.5)
-        })
-        snowEmitter.Rotation = NumberRange.new(0, 360)
-        snowEmitter.RotSpeed = NumberRange.new(-20, 20)
-        snowEmitter.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255))
-        snowEmitter.Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.5),
-            NumberSequenceKeypoint.new(1, 0.9)
-        })
-        snowEmitter.Parent = emitterPart
-    end
-
-    task.spawn(function()
-        while Settings.CurrentWeather == weatherName do
-            if emitterPart and emitterPart.Parent then
-                emitterPart.Position = Camera.CFrame.Position + Vector3.new(0, 30, 0)
-            end
-            task.wait(0.05)
-        end
-    end)
-end
-
--- [FOG CHANGER]
-local function setFog()
-    if Settings.NightModeEnabled then return end
-    Lighting.FogEnd = Settings.FogEnd
-    Lighting.FogColor = Settings.FogColor
-end
-
-local function updateNightMode(state)
+local function toggleNewYearMode(state)
+    Settings.NewYearModeEnabled = state
+    
     if state then
-        nightModeCC.Enabled = true
-        Lighting.Ambient = Color3.fromRGB(15, 15, 25)
-        Lighting.OutdoorAmbient = Color3.fromRGB(30, 30, 50)
-        Lighting.Brightness = 0.5
+        if not nySnowPart then
+            nySnowPart = Instance.new("Part")
+            nySnowPart.Name = "NewYearSnowPart"
+            nySnowPart.Size = Vector3.new(1, 1, 1)
+            nySnowPart.Transparency = 1
+            nySnowPart.Anchored = true
+            nySnowPart.CanCollide = false
+            nySnowPart.Parent = Workspace
+            
+            local snowEmitter = Instance.new("ParticleEmitter")
+            snowEmitter.Texture = "rbxassetid://241876428"
+            snowEmitter.Rate = 1000
+            snowEmitter.Lifetime = NumberRange.new(3, 5)
+            snowEmitter.Speed = NumberRange.new(5, 10)
+            snowEmitter.Acceleration = Vector3.new(0, -5, 0)
+            snowEmitter.Size = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, 0.3),
+                NumberSequenceKeypoint.new(1, 0.5)
+            })
+            snowEmitter.Rotation = NumberRange.new(0, 360)
+            snowEmitter.RotSpeed = NumberRange.new(-20, 20)
+            snowEmitter.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255))
+            snowEmitter.Transparency = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, 0.5),
+                NumberSequenceKeypoint.new(1, 0.9)
+            })
+            snowEmitter.Parent = nySnowPart
+        end
+        
+        if not nyCC then
+            nyCC = Instance.new("ColorCorrectionEffect")
+            nyCC.Name = "NewYearCC"
+            nyCC.TintColor = Color3.fromRGB(180, 220, 255)
+            nyCC.Brightness = 0.1
+            nyCC.Contrast = 0.1
+            nyCC.Parent = Lighting
+        end
+        
+        task.spawn(function()
+            while Settings.NewYearModeEnabled do
+                if nySnowPart and nySnowPart.Parent and Camera then
+                    nySnowPart.CFrame = Camera.CFrame * CFrame.new(0, 30, -50)
+                end
+                task.wait(0.05)
+            end
+        end)
+        
     else
-        nightModeCC.Enabled = false
-        Lighting.Ambient = OriginalLighting.Ambient
-        Lighting.OutdoorAmbient = OriginalLighting.OutdoorAmbient
-        Lighting.Brightness = OriginalLighting.Brightness
+        if nySnowPart then
+            nySnowPart:Destroy()
+            nySnowPart = nil
+        end
+        if nyCC then
+            nyCC:Destroy()
+            nyCC = nil
+        end
     end
 end
+-- =====================================================
+
+-- ==================== MAGIC BULLET (NOCLIP) ====================
+local function toggleMagicBullet(state)
+    Settings.MagicBulletEnabled = state
+    local map = workspace:FindFirstChild("Map")
+    if not map then return end
+
+    if state then
+        for _, part in ipairs(map:GetDescendants()) do
+            if part:IsA("BasePart") then
+                if part:GetAttribute("OriginalCanCollide") == nil then
+                    part:SetAttribute("OriginalCanCollide", part.CanCollide)
+                end
+                part.CanCollide = false
+            end
+        end
+    else
+        for _, part in ipairs(map:GetDescendants()) do
+            if part:IsA("BasePart") then
+                local orig = part:GetAttribute("OriginalCanCollide")
+                if orig ~= nil then
+                    part.CanCollide = orig
+                    part:SetAttribute("OriginalCanCollide", nil)
+                end
+            end
+        end
+    end
+end
+-- =====================================================
 
 local fovCircle = Drawing.new("Circle")
 fovCircle.Thickness = 1.5
@@ -301,7 +199,7 @@ local function getPlayerCharacterSet()
     return set
 end
 
--- ==================== ESP (расширенный) ====================
+-- ==================== ESP ====================
 local ESPObjects = {}
 
 local function newDrawing(class, props)
@@ -342,7 +240,6 @@ local function createESPEntry(model)
     return entry
 end
 
--- ИСПРАВЛЕНО: Drawing-объекты имеют typeof == "userdata", а не "Instance"
 local function destroyESPEntry(model)
     local entry = ESPObjects[model]
     if not entry then return end
@@ -454,7 +351,6 @@ local function updateESP()
         tracerOrigin = Vector2.new(vpSize.X / 2, vpSize.Y / 2)
     end
 
-    -- validModels[model] = player (игрок) или false (бот)
     local validModels = {}
 
     for _, player in ipairs(Players:GetPlayers()) do
@@ -473,7 +369,6 @@ local function updateESP()
         end
     end
 
-    -- Сначала чистим всё, что больше не валидно (мертво / удалено / далеко)
     for model, entry in pairs(ESPObjects) do
         local hum = model:FindFirstChildOfClass("Humanoid")
         local head = model:FindFirstChild("Head")
@@ -489,7 +384,6 @@ local function updateESP()
         end
     end
 
-    -- Рисуем только живых и в дистанции
     for model, player in pairs(validModels) do
         if not model.Parent then continue end
 
@@ -512,7 +406,6 @@ local function updateESP()
         entry.highlight.OutlineColor = Settings.ESPColor
         entry.highlight.FillTransparency = 0.5
 
-        -- Boxes
         if Settings.ESPBoxes and box then
             entry.boxOutline.Visible = true
             entry.boxOutline.Size = Vector2.new(box.w, box.h)
@@ -528,7 +421,6 @@ local function updateESP()
             entry.boxOutline.Visible = false
         end
 
-        -- Tracers
         if Settings.ESPTracers and box then
             entry.tracerOutline.Visible = true
             entry.tracerOutline.From = tracerOrigin
@@ -544,7 +436,6 @@ local function updateESP()
             entry.tracerOutline.Visible = false
         end
 
-        -- Names (игрок = ник, бот = имя модели)
         if Settings.ESPNames and box then
             local nameStr
             if player then
@@ -561,7 +452,6 @@ local function updateESP()
             entry.name.Visible = false
         end
 
-        -- Distance
         if Settings.ESPDistance and box then
             entry.distance.Visible = true
             entry.distance.Text = string.format("[%d m]", math.floor(dist))
@@ -572,7 +462,6 @@ local function updateESP()
             entry.distance.Visible = false
         end
 
-        -- Health bar
         if Settings.ESPHealth and box then
             local hp = math.clamp(hum.Health / math.max(hum.MaxHealth, 1), 0, 1)
             local barW = 3
@@ -596,7 +485,6 @@ local function updateESP()
             entry.healthBarBg.Visible = false
         end
 
-        -- Skeleton
         if Settings.ESPSkeleton and box then
             if #entry.skeletonLines == 0 then
                 for _ = 1, #SKELETON_PAIRS do
@@ -639,7 +527,6 @@ RunService.RenderStepped:Connect(function()
     if Settings.ESPEnabled then
         updateESP()
     else
-        -- аварийная чистка, если что-то осталось висеть
         if next(ESPObjects) ~= nil then
             clearAllESP()
         end
@@ -729,10 +616,19 @@ local OriginalConstants = nil
 
 local function findWeaponConstants()
     if WeaponConstants then return WeaponConstants end
-    for _, obj in pairs(getgc(true)) do
-        if type(obj) == "table" and obj.Constants and obj.Constants.DEFAULT_FIRERATE then
-            WeaponConstants = obj.Constants
-            return WeaponConstants
+    local success, gc = pcall(getgc, true)
+    if not success or type(gc) ~= "table" then return nil end
+    
+    for _, obj in pairs(gc) do
+        if type(obj) == "table" then
+            local success2, constants = pcall(function() return obj.Constants end)
+            if success2 and type(constants) == "table" then
+                local success3, firerate = pcall(function() return constants.DEFAULT_FIRERATE end)
+                if success3 and firerate then
+                    WeaponConstants = constants
+                    return WeaponConstants
+                end
+            end
         end
     end
     return nil
@@ -752,16 +648,20 @@ local function setRapidFireConstants(state)
                 DEFAULT_MAGAZINE = constants.DEFAULT_MAGAZINE,
             }
         end
-        constants.DEFAULT_FIRERATE = 0
-        constants.DEFAULT_PISTOL_FIRERATE = 0
-        constants.DEFAULT_RELOAD_TIME = 0
-        constants.DEFAULT_PISTOL_RELOAD_TIME = 0
-        constants.DEFAULT_MAGAZINE = 999999
+        pcall(function()
+            constants.DEFAULT_FIRERATE = 0
+            constants.DEFAULT_PISTOL_FIRERATE = 0
+            constants.DEFAULT_RELOAD_TIME = 0
+            constants.DEFAULT_PISTOL_RELOAD_TIME = 0
+            constants.DEFAULT_MAGAZINE = 999999
+        end)
     else
         if OriginalConstants then
-            for k, v in pairs(OriginalConstants) do
-                constants[k] = v
-            end
+            pcall(function()
+                for k, v in pairs(OriginalConstants) do
+                    constants[k] = v
+                end
+            end)
         end
     end
 end
@@ -1147,12 +1047,12 @@ local ORIGINAL_KILL_ID = "128825426756691"
 local ORIGINAL_HEADSHOT_ID = "75228431293068"
 
 local myKillSound = Instance.new("Sound")
-myKillSound.SoundId = CUSTOM_KILL_ID
+pcall(function() myKillSound.SoundId = CUSTOM_KILL_ID end)
 myKillSound.Volume = 2
 myKillSound.Parent = SoundService
 
 local myHeadshotSound = Instance.new("Sound")
-myHeadshotSound.SoundId = CUSTOM_HEADSHOT_ID
+pcall(function() myHeadshotSound.SoundId = CUSTOM_HEADSHOT_ID end)
 myHeadshotSound.Volume = 2
 myHeadshotSound.Parent = SoundService
 
@@ -1190,51 +1090,53 @@ local function setKillSound(state)
     end
 end
 
--- ==================== UI ====================
-local CombatTab = Window:MakeTab({ Name = "COMBAT", Icon = "rbxassetid://4483345998" })
+-- ==================== UI (Rayfield Gen 2) ====================
+local CombatTab = Window:CreateTab({ name = "COMBAT", icon = "rbxassetid://4483345998" })
 
-local CommonSection = CombatTab:AddSection({ Name = "General Settings" })
-CommonSection:AddSlider({ Name = "FOV Radius", Min = 50, Max = 600, Default = 200, Increment = 10, Callback = function(v) Settings.FOV = v end })
-CommonSection:AddSlider({ Name = "Max Target Distance", Min = 100, Max = 5000, Default = 1000, Increment = 100, Callback = function(v) Settings.MaxTargetDistance = v end })
-CommonSection:AddToggle({ Name = "Visible Check", Default = true, Callback = function(s) Settings.VisibleCheckEnabled = s end })
-CommonSection:AddToggle({ Name = "Auto Fire", Default = false, Callback = function(s) Settings.AutoFireEnabled = s end })
+CombatTab:CreateSection("General Settings")
+CombatTab:CreateSlider({ name = "FOV Radius", range = {50, 600}, increment = 10, value = 200, callback = function(v) Settings.FOV = v end })
+CombatTab:CreateSlider({ name = "Max Target Distance", range = {100, 5000}, increment = 100, value = 1000, callback = function(v) Settings.MaxTargetDistance = v end })
+CombatTab:CreateToggle({ name = "Visible Check", value = true, callback = function(s) Settings.VisibleCheckEnabled = s end })
+CombatTab:CreateToggle({ name = "Auto Fire", value = false, callback = function(s) Settings.AutoFireEnabled = s end })
 
-local AimSection = CombatTab:AddSection({ Name = "AimBot Settings" })
-AimSection:AddToggle({ Name = "Enable AimBot", Default = false, Callback = function(s) Settings.AimBotEnabled = s end })
-AimSection:AddSlider({ Name = "Smoothness", Min = 0, Max = 20, Default = 1, Increment = 1, Callback = function(v) Settings.AimSmoothness = v end })
-AimSection:AddDropdown({ Name = "Target Part", Default = "Head", Options = {"Head", "HumanoidRootPart", "UpperTorso"}, Callback = function(o) Settings.AimPart = o end })
+CombatTab:CreateSection("AimBot Settings")
+CombatTab:CreateToggle({ name = "Enable AimBot", value = false, callback = function(s) Settings.AimBotEnabled = s end })
+CombatTab:CreateSlider({ name = "Smoothness", range = {0, 20}, increment = 1, value = 1, callback = function(v) Settings.AimSmoothness = v end })
+CombatTab:CreateDropdown({ name = "Target Part", options = {"Head", "HumanoidRootPart", "UpperTorso"}, currentOption = {"Head"}, callback = function(o) Settings.AimPart = o[1] end })
 
-local SilentSection = CombatTab:AddSection({ Name = "Silent Aim Settings" })
-SilentSection:AddToggle({ Name = "Enable Silent Aim", Default = false, Callback = function(s) Settings.SilentEnabled = s end })
-SilentSection:AddDropdown({ Name = "Silent Target Part", Default = "Hitbox_Head", Options = {"Hitbox_Head", "Head", "HumanoidRootPart"}, Callback = function(o) Settings.SilentPart = o end })
+CombatTab:CreateSection("Silent Aim Settings")
+CombatTab:CreateToggle({ name = "Enable Silent Aim", value = false, callback = function(s) Settings.SilentEnabled = s end })
+CombatTab:CreateDropdown({ name = "Silent Target Part", options = {"Hitbox_Head", "Head", "HumanoidRootPart"}, currentOption = {"Hitbox_Head"}, callback = function(o) Settings.SilentPart = o[1] end })
 
-local RapidSection = CombatTab:AddSection({ Name = "Rapid Fire Settings" })
-RapidSection:AddToggle({ Name = "Rapid Fire", Default = false, Callback = function(s) Settings.RapidFireConstantsEnabled = s; setRapidFireConstants(s) end })
-RapidSection:AddToggle({ Name = "Multi-Bullet Spam", Default = false, Callback = function(s) Settings.RapidFireSpamEnabled = s end })
-RapidSection:AddToggle({ Name = "Ultra Animations", Default = false, Callback = function(s) Settings.UltraAnimations = s end })
-RapidSection:AddSlider({ Name = "Bullets Per Shot", Min = 1, Max = 50, Default = 10, Increment = 1, Callback = function(v) Settings.BulletsPerShot = v end })
+CombatTab:CreateSection("Rapid Fire Settings")
+CombatTab:CreateToggle({ name = "Rapid Fire", value = false, callback = function(s) Settings.RapidFireConstantsEnabled = s; setRapidFireConstants(s) end })
+CombatTab:CreateToggle({ name = "Multi-Bullet Spam", value = false, callback = function(s) Settings.RapidFireSpamEnabled = s end })
+CombatTab:CreateToggle({ name = "Ultra Animations", value = false, callback = function(s) Settings.UltraAnimations = s end })
+CombatTab:CreateSlider({ name = "Bullets Per Shot", range = {1, 50}, increment = 1, value = 10, callback = function(v) Settings.BulletsPerShot = v end })
 
--- ESP TAB
-local ESPTab = Window:MakeTab({ Name = "ESP", Icon = "rbxassetid://3947051614" })
-local ESPSection = ESPTab:AddSection({ Name = "ESP Settings" })
+CombatTab:CreateSection("Magic Bullet [BETA]")
+CombatTab:CreateToggle({ name = "Enable Magic Bullet [BETA]", value = false, callback = function(s) toggleMagicBullet(s) end })
 
-ESPSection:AddToggle({ Name = "Enable ESP", Default = false, Callback = function(s)
+local ESPTab = Window:CreateTab({ name = "ESP", icon = "rbxassetid://3947051614" })
+ESPTab:CreateSection("ESP Settings")
+
+ESPTab:CreateToggle({ name = "Enable ESP", value = false, callback = function(s)
     Settings.ESPEnabled = s
     if not s then clearAllESP() end
 end })
 
-ESPSection:AddToggle({ Name = "Boxes", Default = false, Callback = function(s) Settings.ESPBoxes = s end })
-ESPSection:AddToggle({ Name = "Tracers", Default = false, Callback = function(s) Settings.ESPTracers = s end })
-ESPSection:AddToggle({ Name = "Names", Default = false, Callback = function(s) Settings.ESPNames = s end })
-ESPSection:AddToggle({ Name = "Distance", Default = false, Callback = function(s) Settings.ESPDistance = s end })
-ESPSection:AddToggle({ Name = "Health Bar", Default = false, Callback = function(s) Settings.ESPHealth = s end })
-ESPSection:AddToggle({ Name = "Skeleton", Default = false, Callback = function(s) Settings.ESPSkeleton = s end })
+ESPTab:CreateToggle({ name = "Boxes", value = false, callback = function(s) Settings.ESPBoxes = s end })
+ESPTab:CreateToggle({ name = "Tracers", value = false, callback = function(s) Settings.ESPTracers = s end })
+ESPTab:CreateToggle({ name = "Names", value = false, callback = function(s) Settings.ESPNames = s end })
+ESPTab:CreateToggle({ name = "Distance", value = false, callback = function(s) Settings.ESPDistance = s end })
+ESPTab:CreateToggle({ name = "Health Bar", value = false, callback = function(s) Settings.ESPHealth = s end })
+ESPTab:CreateToggle({ name = "Skeleton", value = false, callback = function(s) Settings.ESPSkeleton = s end })
 
-ESPSection:AddDropdown({ Name = "Tracer Origin", Default = "Bottom", Options = {"Bottom", "Mouse", "Center"}, Callback = function(o) Settings.ESPTracerOrigin = o end })
-ESPSection:AddSlider({ Name = "Max ESP Distance", Min = 100, Max = 5000, Default = 1000, Increment = 100, Callback = function(v) Settings.ESPMaxDistance = v end })
-ESPSection:AddSlider({ Name = "Text Size", Min = 10, Max = 24, Default = 14, Increment = 1, Callback = function(v) Settings.ESPTextSize = v end })
+ESPTab:CreateDropdown({ name = "Tracer Origin", options = {"Bottom", "Mouse", "Center"}, currentOption = {"Bottom"}, callback = function(o) Settings.ESPTracerOrigin = o[1] end })
+ESPTab:CreateSlider({ name = "Max ESP Distance", range = {100, 5000}, increment = 100, value = 1000, callback = function(v) Settings.ESPMaxDistance = v end })
+ESPTab:CreateSlider({ name = "Text Size", range = {10, 24}, increment = 1, value = 14, callback = function(v) Settings.ESPTextSize = v end })
 
-ESPSection:AddColorpicker({ Name = "ESP Color", Default = Color3.fromRGB(255, 0, 0), Callback = function(c)
+ESPTab:CreateColorPicker({ name = "ESP Color", color = Color3.fromRGB(255, 0, 0), callback = function(c)
     Settings.ESPColor = c
     for model, entry in pairs(ESPObjects) do
         if entry.highlight and entry.highlight.Parent then
@@ -1244,54 +1146,48 @@ ESPSection:AddColorpicker({ Name = "ESP Color", Default = Color3.fromRGB(255, 0,
     end
 end })
 
--- VISUAL TAB
-local VisualTab = Window:MakeTab({ Name = "VISUAL", Icon = "rbxassetid://4483345998" })
+local VisualTab = Window:CreateTab({ name = "VISUAL", icon = "rbxassetid://4483345998" })
 
-local VisualSection = VisualTab:AddSection({ Name = "Night Mode Settings" })
-VisualSection:AddToggle({ Name = "Enable Night Mode", Default = false, Callback = function(s) Settings.NightModeEnabled = s; updateNightMode(s) end })
-VisualSection:AddSlider({ Name = "Night Intensity (Brightness)", Min = -1.0, Max = 0.0, Default = -0.2, Increment = 0.05, Callback = function(v) Settings.NightIntensity = v; nightModeCC.Brightness = v end })
-VisualSection:AddSlider({ Name = "Night Saturation", Min = -1.0, Max = 1.0, Default = -0.3, Increment = 0.05, Callback = function(v) Settings.NightSaturation = v; nightModeCC.Saturation = v end })
-VisualSection:AddColorpicker({ Name = "Night Tint Color", Default = Color3.fromRGB(100, 120, 180), Callback = function(c) Settings.NightTint = c; nightModeCC.TintColor = c end })
+VisualTab:CreateSection("Night Mode Settings")
+VisualTab:CreateToggle({ name = "Enable Night Mode", value = false, callback = function(s) Settings.NightModeEnabled = s; updateNightMode(s) end })
+VisualTab:CreateSlider({ name = "Night Intensity (Brightness)", range = {-1.0, 0.0}, increment = 0.05, value = -0.2, callback = function(v) Settings.NightIntensity = v; nightModeCC.Brightness = v end })
+VisualTab:CreateSlider({ name = "Night Saturation", range = {-1.0, 1.0}, increment = 0.05, value = -0.3, callback = function(v) Settings.NightSaturation = v; nightModeCC.Saturation = v end })
+VisualTab:CreateColorPicker({ name = "Night Tint Color", color = Color3.fromRGB(100, 120, 180), callback = function(c) Settings.NightTint = c; nightModeCC.TintColor = c end })
 
-local WeatherSection = VisualTab:AddSection({ Name = "Weather Changer" })
-WeatherSection:AddDropdown({ Name = "Select Weather", Default = "None", Options = {"None", "Rain", "Snow"}, Callback = function(option) setWeather(option) end })
+VisualTab:CreateSection("NEW YEAR MODE")
+VisualTab:CreateToggle({ name = "Enable New Year Mode", value = false, callback = function(s) toggleNewYearMode(s) end })
 
-local TimeSection = VisualTab:AddSection({ Name = "Time Changer" })
-TimeSection:AddDropdown({ Name = "Select Time", Default = "None", Options = {"None", "Morning", "Day", "Evening", "Night"}, Callback = function(option) setTimeOfDay(option) end })
+VisualTab:CreateSection("Fog Changer")
+VisualTab:CreateSlider({ name = "Fog Distance (End)", range = {100, 5000}, increment = 100, value = 1000, callback = function(v) Settings.FogEnd = v; setFog() end })
+VisualTab:CreateColorPicker({ name = "Fog Color", color = Color3.fromRGB(192, 192, 192), callback = function(c) Settings.FogColor = c; setFog() end })
 
-local FogSection = VisualTab:AddSection({ Name = "Fog Changer" })
-FogSection:AddSlider({ Name = "Fog Distance (End)", Min = 100, Max = 5000, Default = 1000, Increment = 100, Callback = function(v) Settings.FogEnd = v; setFog() end })
-FogSection:AddColorpicker({ Name = "Fog Color", Default = Color3.fromRGB(192, 192, 192), Callback = function(c) Settings.FogColor = c; setFog() end })
+local MiscTab = Window:CreateTab({ name = "MISC", icon = "rbxassetid://4483345998" })
 
--- MISC TAB
-local MiscTab = Window:MakeTab({ Name = "MISC", Icon = "rbxassetid://4483345998" })
+MiscTab:CreateSection("BunnyHop")
+MiscTab:CreateToggle({ name = "Enable BunnyHop", value = false, callback = function(state) setBHop(state) end })
+MiscTab:CreateSlider({ name = "Max Speed", range = {10, 100}, increment = 1, value = 49, callback = function(v) BHopTargetSpeed = v end })
+MiscTab:CreateSlider({ name = "Jump Power (0 = Normal)", range = {0, 200}, increment = 5, value = 0, callback = function(v) BHopJumpPower = v end })
 
-local BHopSection = MiscTab:AddSection({ Name = "BunnyHop" })
-BHopSection:AddToggle({ Name = "Enable BunnyHop", Default = false, Callback = function(state) setBHop(state) end })
-BHopSection:AddSlider({ Name = "Max Speed", Min = 10, Max = 100, Default = 49, Increment = 1, Callback = function(v) BHopTargetSpeed = v end })
-BHopSection:AddSlider({ Name = "Jump Power (0 = Normal)", Min = 0, Max = 200, Default = 0, Increment = 5, Callback = function(v) BHopJumpPower = v end })
+MiscTab:CreateSection("Magnet (Hard Lock)")
+MiscTab:CreateToggle({ name = "Enable Magnet", value = false, callback = function(s) MagnetEnabled = s; if s then startMagnet() else stopMagnet() end end })
+MiscTab:CreateToggle({ name = "Target Players", value = true, callback = function(s) MagnetTargetPlayers = s end })
+MiscTab:CreateToggle({ name = "Target Bots", value = true, callback = function(s) MagnetTargetBots = s end })
 
-local MagnetSection = MiscTab:AddSection({ Name = "Magnet (Hard Lock)" })
-MagnetSection:AddToggle({ Name = "Enable Magnet", Default = false, Callback = function(s) MagnetEnabled = s; if s then startMagnet() else stopMagnet() end end })
-MagnetSection:AddToggle({ Name = "Target Players", Default = true, Callback = function(s) MagnetTargetPlayers = s end })
-MagnetSection:AddToggle({ Name = "Target Bots", Default = true, Callback = function(s) MagnetTargetBots = s end })
+MiscTab:CreateSection("Hitbox Expander")
+MiscTab:CreateToggle({ name = "Enable Hitbox Expander", value = false, callback = function(s) Settings.HitboxEnabled = s; if not s then restoreAllHitboxes() end end })
+MiscTab:CreateSlider({ name = "Head Size", range = {5.0, 30.0}, increment = 1.0, value = 10.0, callback = function(v) Settings.HitboxSize = v end })
+MiscTab:CreateSlider({ name = "Transparency", range = {0.0, 1.0}, increment = 0.1, value = 0.7, callback = function(v) Settings.HitboxTransparency = v end })
 
-local HitboxSection = MiscTab:AddSection({ Name = "Hitbox Expander" })
-HitboxSection:AddToggle({ Name = "Enable Hitbox Expander", Default = false, Callback = function(s) Settings.HitboxEnabled = s; if not s then restoreAllHitboxes() end end })
-HitboxSection:AddSlider({ Name = "Head Size", Min = 5.0, Max = 30.0, Default = 10.0, Increment = 1.0, Callback = function(v) Settings.HitboxSize = v end })
-HitboxSection:AddSlider({ Name = "Transparency", Min = 0.0, Max = 1.0, Default = 0.7, Increment = 0.1, Callback = function(v) Settings.HitboxTransparency = v end })
+MiscTab:CreateSection("Respawn")
+MiscTab:CreateToggle({ name = "Instant Respawn", value = false, callback = function(s) setInstantRespawn(s) end })
 
-local RespawnSection = MiscTab:AddSection({ Name = "Respawn" })
-RespawnSection:AddToggle({ Name = "Instant Respawn", Default = false, Callback = function(s) setInstantRespawn(s) end })
+MiscTab:CreateSection("Kill Sound")
+MiscTab:CreateToggle({ name = "Enable Kill Sound", value = false, callback = function(s) setKillSound(s) end })
 
-local SoundSection = MiscTab:AddSection({ Name = "Kill Sound" })
-SoundSection:AddToggle({ Name = "Enable Kill Sound", Default = false, Callback = function(s) setKillSound(s) end })
+local SettingsTab = Window:CreateTab({ name = "SETTINGS", icon = "rbxassetid://6031094667" })
+SettingsTab:CreateSection("Actions")
 
--- SETTINGS TAB
-local SettingsTab = Window:MakeTab({ Name = "SETTINGS", Icon = "rbxassetid://6031094667" })
-local SettingsSection = SettingsTab:AddSection({ Name = "Actions" })
-
-SettingsSection:AddButton({ Name = "UNLOAD SCRIPT", Callback = function()
+SettingsTab:CreateButton({ name = "UNLOAD SCRIPT", callback = function()
     Settings.AimBotEnabled = false
     Settings.ESPEnabled = false
     Settings.SilentEnabled = false
@@ -1305,38 +1201,42 @@ SettingsSection:AddButton({ Name = "UNLOAD SCRIPT", Callback = function()
     InstantRespawnEnabled = false
     KillSoundEnabled = false
     MagnetEnabled = false
+    Settings.NewYearModeEnabled = false
+    Settings.MagicBulletEnabled = false
 
-    setRapidFireConstants(false)
-    clearAllESP()
-    restoreAllHitboxes()
-    setInstantRespawn(false)
-    setKillSound(false)
-    stopMagnet()
-    updateNightMode(false)
-    setWeather("None")
-    setTimeOfDay("None")
+    if setRapidFireConstants then setRapidFireConstants(false) end
+    if clearAllESP then clearAllESP() end
+    if restoreAllHitboxes then restoreAllHitboxes() end
+    if setInstantRespawn then setInstantRespawn(false) end
+    if setKillSound then setKillSound(false) end
+    if stopMagnet then stopMagnet() end
+    if updateNightMode then updateNightMode(false) end
+    if toggleNewYearMode then toggleNewYearMode(false) end
+    if toggleMagicBullet then toggleMagicBullet(false) end
+    if setBHop then setBHop(false) end
 
-    if nightModeCC then nightModeCC:Destroy() end
-    if sky then sky:Destroy() end
-    if sunRays then sunRays:Destroy() end
-    if weatherFolder then weatherFolder:Destroy() end
-    if rainSound then rainSound:Destroy() end
+    if nightModeCC then pcall(function() nightModeCC:Destroy() end) end
+    if sunRays then pcall(function() sunRays:Destroy() end) end
+    if rainSound then pcall(function() rainSound:Destroy() end) end
+    if myKillSound then pcall(function() myKillSound:Destroy() end) end
+    if myHeadshotSound then pcall(function() myHeadshotSound:Destroy() end) end
 
-    if myKillSound then myKillSound:Destroy() end
-    if myHeadshotSound then myHeadshotSound:Destroy() end
-
-    if aimConnection then aimConnection:Disconnect() end
-    setBHop(false)
+    if aimConnection then pcall(function() aimConnection:Disconnect() end) end
+    if bhopConnection then pcall(function() bhopConnection:Disconnect() end) end
+    if fovCircle then pcall(function() fovCircle:Remove() end) end
 
     if LocalPlayer.Character then
         local hum = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
         if hum and originalJumpPower then hum.JumpPower = originalJumpPower end
     end
 
-    if bhopConnection then bhopConnection:Disconnect() end
-    if fovCircle then fovCircle:Remove() end
-
-    OrionLib:Destroy()
+    pcall(function()
+        Window:Unload()
+    end)
 end })
 
-OrionLib:Init()
+Window:Notify({
+    title = "SLAUGHTER 2.0",
+    content = "Successfully loaded",
+    duration = 5
+})
